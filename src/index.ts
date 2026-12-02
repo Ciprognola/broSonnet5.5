@@ -11,6 +11,8 @@ export interface FaceOptions {
   landmarks?: FaceLandmarks;
   /** Drawing backend. `auto` (default) uses WebGL2 and falls back to Canvas2D. */
   renderer?: 'auto' | RendererKind;
+  /** Blinking, breathing and head movement. Default true. */
+  idle?: boolean;
 }
 
 /** Tools for the demo harness: inspect the mouth and calibrate the landmarks. */
@@ -18,6 +20,9 @@ export interface FaceDebug {
   /** Hold exact pose parameters. */
   setPose(pose: Partial<MouthPose>): void;
   holdViseme(id: VisemeId): void;
+  blink(): void;
+  /** Freeze the eyelids at a closure (0 … 1), or `null` to release them. */
+  holdBlink(closure: number | null): void;
   getState(): RendererState;
   getLandmarks(): FaceLandmarks;
   setLandmarks(landmarks: FaceLandmarks): void;
@@ -27,6 +32,8 @@ export interface FaceDebug {
 export interface BroSonnetFace {
   /** Shape the mouth from viseme IDs, e.g. `{ AI: 1 }` or a blend. Movement is smoothed. */
   setVisemes(weights: VisemeWeights): void;
+  /** Turn blinking, breathing and head movement on or off. */
+  setIdle(enabled: boolean): void;
   readonly debug: FaceDebug;
   destroy(): void;
 }
@@ -59,12 +66,16 @@ export async function createBroSonnetFace(
     throw new Error('The portrait size does not match the landmarks');
   }
   const renderer = new FaceRenderer(container, image, landmarks, { renderer: options.renderer });
+  renderer.setIdle(options.idle ?? true);
 
   return {
     setVisemes: (weights) => renderer.setVisemes(weights),
+    setIdle: (enabled) => renderer.setIdle(enabled),
     debug: {
       setPose: (pose) => renderer.setPose(clampPose(pose)),
       holdViseme: (id) => renderer.setVisemes({ [id]: 1 }),
+      blink: () => renderer.blink(),
+      holdBlink: (closure) => renderer.holdBlink(closure),
       getState: () => renderer.state(),
       getLandmarks: () => structuredClone(landmarks),
       setLandmarks(next) {

@@ -15,6 +15,8 @@ const CROPS = {
   face: [520, 640, 1010, 1180],
   mouth: [780, 1070, 500, 360],
 };
+const EYES = [730, 710, 590, 180];
+const LIDS = [0.01, 0.35, 0.65, 1];
 const VISEMES = ['rest', 'MBP', 'AI', 'E', 'O', 'UW', 'FV', 'L', 'etc'];
 
 const server = await createServer({
@@ -34,6 +36,8 @@ try {
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
   await page.goto(server.resolvedUrls.local[0] + (process.argv[2] ?? ''));
   await page.waitForFunction(() => document.querySelector('#status')?.textContent === '');
+  await page.uncheck('#idle');
+  await page.waitForTimeout(1500);
   const stage = await page.locator('#stage').boundingBox();
   const scale = stage.width / 2048;
 
@@ -54,6 +58,23 @@ try {
       writeFileSync(join(outDir, `${crop}-${id}.png`), png);
       shots[crop].push({ id, url: `data:image/png;base64,${png.toString('base64')}` });
     }
+  }
+
+  await page.click('button[data-viseme="rest"]');
+  shots.blink = [];
+  for (const closure of LIDS) {
+    await page.fill('#lids', String(closure));
+    await page.waitForTimeout(300);
+    const [x, y, width, height] = EYES;
+    const clip = {
+      x: stage.x + x * scale,
+      y: stage.y + y * scale,
+      width: width * scale,
+      height: height * scale,
+    };
+    const png = await page.screenshot({ clip });
+    writeFileSync(join(outDir, `blink-${closure}.png`), png);
+    shots.blink.push({ id: `lids ${closure}`, url: `data:image/png;base64,${png.toString('base64')}` });
   }
 
   for (const [crop, list] of Object.entries(shots)) {

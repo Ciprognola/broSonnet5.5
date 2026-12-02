@@ -86,6 +86,17 @@ export function setUpDebugPanel(face: BroSonnetFace): void {
     control.addEventListener('pointerdown', stopCycle);
   }
 
+  const idle = document.querySelector<HTMLInputElement>('#idle')!;
+  idle.addEventListener('change', () => face.setIdle(idle.checked));
+  document.querySelector('#blink')!.addEventListener('click', () => face.debug.blink());
+  const lids = document.querySelector<HTMLInputElement>('#lids')!;
+  const lidsValue = document.querySelector<HTMLOutputElement>('#lids-value')!;
+  lids.addEventListener('input', () => {
+    const closure = Number(lids.value);
+    face.debug.holdBlink(closure > 0 ? closure : null);
+    lidsValue.value = closure > 0 ? closure.toFixed(2) : 'free';
+  });
+
   const viseme = document.querySelector<HTMLElement>('#current-viseme')!;
   const fps = document.querySelector<HTMLElement>('#fps')!;
   const renderer = document.querySelector<HTMLElement>('#renderer')!;

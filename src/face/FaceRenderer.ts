@@ -1,12 +1,14 @@
 /** Owns the canvas and the render loop, smooths the mouth and composites the face. */
 import type { MouthPose, VisemeId, VisemeWeights } from '../speech/visemes';
 import { Canvas2DDriver } from './drivers/Canvas2DDriver';
-import type { MouthDriver, MouthFrame } from './drivers/MouthDriver';
+import type { DrawParams, MouthDriver, MouthFrame } from './drivers/MouthDriver';
 import { MeshWarpDriver } from './drivers/MeshWarpDriver';
+import { drawEyelids2D, EyelidLayer, lidColumns } from './eyelids';
 import { createPortraitTexture } from './gl';
+import { Idle } from './idle';
 import type { FaceLandmarks, Point } from './landmarks';
 import { dominantViseme, MouthMotion } from './mouthMotion';
-import { fitView, NEUTRAL_HEAD, type ViewTransform } from './view';
+import { fitView, type HeadTransform, type ViewTransform } from './view';
 
 export type RendererKind = 'webgl2' | 'canvas2d';
 
@@ -16,6 +18,9 @@ export interface RendererState {
   /** The smoothed mouth as it is drawn. */
   pose: MouthPose;
   viseme: VisemeId;
+  /** Eyelid closure, 0 open … 1 shut. */
+  blink: number;
+  head: HeadTransform;
 }
 
 export interface FaceRendererOptions {
@@ -30,7 +35,12 @@ export class FaceRenderer {
   readonly kind: RendererKind;
   private driver!: MouthDriver;
   private clear: () => void = () => {};
+  private drawBlink: (closure: number, params: DrawParams) => void = () => {};
+  private updateEyes: (landmarks: FaceLandmarks) => void = () => {};
   private readonly motion = new MouthMotion();
+  private readonly idle = new Idle();
+  private idleFrame = this.idle.step(0);
+  private heldBlink: number | null = null;
   private readonly observer: ResizeObserver;
   private view: ViewTransform;
   private frame: MouthFrame;
@@ -61,6 +71,12 @@ export class FaceRenderer {
       if (!ctx) throw new Error('This browser cannot draw on a canvas');
       this.kind = 'canvas2d';
       this.driver = new Canvas2DDriver(ctx, image, landmarks);
+      this.updateEyes = ({ eyes }) => {
+        const columns = [lidColumns(eyes.left), lidColumns(eyes.right)];
+        // The driver leaves the picture transform in place for the lids to follow.
+        this.drawBlink = (closure) => drawEyelids2D(ctx, image, columns, closure);
+      };
+      this.updateEyes(landmarks);
     }
     this.frame = this.motion.step(0);
     this.view = fitView(1, 1, image.naturalWidth, image.naturalHeight);
@@ -86,6 +102,21 @@ export class FaceRenderer {
   setLandmarks(landmarks: FaceLandmarks): void {
     this.landmarks = landmarks;
     this.driver.setLandmarks(landmarks);
+    this.updateEyes(landmarks);
+  }
+
+  /** Blinking, breathing and head movement on or off. */
+  setIdle(enabled: boolean): void {
+    this.idle.setEnabled(enabled);
+  }
+
+  blink(): void {
+    this.idle.blink();
+  }
+
+  /** Freeze the eyelids at a closure, or `null` to let them blink again. */
+  holdBlink(closure: number | null): void {
+    this.heldBlink = closure;
   }
 
   state(): RendererState {
@@ -94,6 +125,8 @@ export class FaceRenderer {
       fps: 1 / this.frameTime,
       pose: { ...this.frame.pose },
       viseme: dominantViseme(this.frame.weights),
+      blink: this.heldBlink ?? this.idleFrame.blink,
+      head: { ...this.idleFrame.head },
     };
   }
 
@@ -115,7 +148,11 @@ export class FaceRenderer {
 
   private setUpWebGL(gl: WebGL2RenderingContext): void {
     const create = () => {
-      this.driver = new MeshWarpDriver(gl, createPortraitTexture(gl, this.image), this.landmarks);
+      const texture = createPortraitTexture(gl, this.image);
+      this.driver = new MeshWarpDriver(gl, texture, this.landmarks);
+      const eyelids = new EyelidLayer(gl, texture, this.landmarks);
+      this.drawBlink = (closure, params) => eyelids.draw(closure, params);
+      this.updateEyes = (landmarks) => eyelids.setLandmarks(landmarks);
     };
     create();
     this.clear = () => {
@@ -142,6 +179,7 @@ export class FaceRenderer {
     if (dt > 0) this.frameTime += (dt - this.frameTime) * 0.05;
     this.options.beforeFrame?.(now);
     this.frame = this.motion.step(dt);
+    this.idleFrame = this.idle.step(dt, this.frame.pose.jawOpen);
     this.resize();
     this.render();
   };
@@ -162,6 +200,8 @@ export class FaceRenderer {
     if (this.lost) return;
     this.clear();
     this.driver.setPose(this.frame);
-    this.driver.draw({ view: this.view, head: NEUTRAL_HEAD });
+    const params = { view: this.view, head: this.idleFrame.head };
+    this.driver.draw(params);
+    this.drawBlink(this.heldBlink ?? this.idleFrame.blink, params);
   }
 }

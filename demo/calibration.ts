@@ -94,7 +94,10 @@ export function setUpCalibration(face: BroSonnetFace, stage: HTMLElement): void 
     window.addEventListener('pointerup', stop);
   }
 
+  const idle = document.querySelector<HTMLInputElement>('#idle')!;
   toggle.addEventListener('change', () => {
+    // The points describe the still photograph, so the head holds still while they are shown.
+    face.setIdle(!toggle.checked && idle.checked);
     if (toggle.checked) {
       svg = document.createElementNS(SVG, 'svg');
       svg.classList.add('overlay');
