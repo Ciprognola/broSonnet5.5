@@ -40,15 +40,15 @@ in the line catalog → at runtime: play audio + drive the mouth from the timeli
 |---|---|---|
 | M0 | Kick-off | Repo, plan, Firefly prompts in place ✅ |
 | M1 | Face assets | Base portrait + 8 visemes + blink approved by PO, aligned in `assets/face/` |
-| M2 | Renderer prototype | Demo page shows the face idling, blinking and mouthing a hard-coded viseme sequence |
+| M2 | Renderer prototype | Demo page shows the face idling, blinking and mouthing a hard-coded viseme sequence ✅ |
 | M3 | Speech engine | `speak(lineId)` plays a placeholder-voice line with synced mouth and subtitle |
 | M4 | Custom voice | BroSonnet voice chosen/built; all defined lines generated with it |
 | M5 | Integration | Module packaged with a documented API and merged into the main repo |
 
 ## Backlog
 
-Sprint M2 (2026-12-02, branch `feat/m2-talking-face`) is in `review`: it waits for the PO to
-accept what is seen and heard.
+Sprint M2 (2026-12-02, branch `feat/m2-talking-face`) is `done`: the PO accepted it and PR #1
+was merged on 2026-12-02. Fine-tuning (teeth, closed eyes, weak visemes, sync) comes later.
 
 Status: `todo` · `doing` · `review` · `done`. The dev team picks the top `todo` story whose
 dependencies are done.
@@ -62,22 +62,22 @@ dependencies are done.
 ### Epic ANIM – Face renderer (Claude Code)
 | ID | Story | Depends | Status |
 |---|---|---|---|
-| ANIM-1 | Project scaffold per D1 (stack), lint, test runner, demo harness page | D1 | review |
+| ANIM-1 | Project scaffold per D1 (stack), lint, test runner, demo harness page | D1 | done |
 | ANIM-2 | Asset pipeline script: align every frame to the base (feature-point or ECC alignment), crop the mouth and eye regions, build feathered masks, export an atlas + JSON | ART-2 | todo |
-| ANIM-3 | Renderer: draw base, composite mouth region from viseme with ~60–80 ms cross-fade (M2: renderer drives the mesh-warp mouth with spring smoothing; the image cross-fade comes with the sprite driver) | ANIM-5 | review |
-| ANIM-4 | Idle life: random blink every 2–6 s, subtle breathing/scale, optional slight head sway | ANIM-3 | review |
-| ANIM-5 | Mesh-warp mouth driver: face landmarks for the base portrait, WebGL mesh deformation of lips/jaw, procedural mouth interior (cavity, teeth, tongue), so the face talks before ART-2 | ANIM-1 | review |
+| ANIM-3 | Renderer: draw base, composite mouth region from viseme with ~60–80 ms cross-fade (M2: renderer drives the mesh-warp mouth with spring smoothing; the image cross-fade comes with the sprite driver) | ANIM-5 | done |
+| ANIM-4 | Idle life: random blink every 2–6 s, subtle breathing/scale, optional slight head sway | ANIM-3 | done |
+| ANIM-5 | Mesh-warp mouth driver: face landmarks for the base portrait, WebGL mesh deformation of lips/jaw, procedural mouth interior (cavity, teeth, tongue), so the face talks before ART-2 | ANIM-1 | done |
 
 ### Epic SPEECH – Speech engine (Claude Code)
 | ID | Story | Depends | Status |
 |---|---|---|---|
-| SPEECH-1 | Line catalog format: `lines/<id>.json` {id, text, audio, visemes[], tags} + schema validation | ANIM-1 | review |
-| SPEECH-2 | Phoneme → viseme mapping table (8 visemes + rest) | – | review |
+| SPEECH-1 | Line catalog format: `lines/<id>.json` {id, text, audio, visemes[], tags} + schema validation | ANIM-1 | done |
+| SPEECH-2 | Phoneme → viseme mapping table (8 visemes + rest) | – | done |
 | SPEECH-3 | Build script: text → TTS (placeholder voice) → audio + timings → viseme timeline → catalog entry | SPEECH-1/2, D4 | todo |
-| SPEECH-4 | Runtime player: `speak(lineId)` → audio playback synced to the viseme timeline, events `start/end/viseme`, `stop()`, queueing | SPEECH-1, ANIM-3 | review |
+| SPEECH-4 | Runtime player: `speak(lineId)` → audio playback synced to the viseme timeline, events `start/end/viseme`, `stop()`, queueing | SPEECH-1, ANIM-3 | done |
 | SPEECH-5 | Fallback lip sync from audio amplitude when a line has no timings | SPEECH-4 | todo |
 | SPEECH-6 | Subtitles/caption event for each line | SPEECH-4 | todo |
-| SPEECH-7 | Placeholder voice: browser Web Speech API + text→viseme estimate, re-synced on word-boundary events, so any typed sentence can be tested before the custom voice exists | SPEECH-2, SPEECH-4 | review |
+| SPEECH-7 | Placeholder voice: browser Web Speech API + text→viseme estimate, re-synced on word-boundary events, so any typed sentence can be tested before the custom voice exists | SPEECH-2, SPEECH-4 | done |
 
 ### Epic VOICE – Custom voice
 | ID | Story | Depends | Status |
