@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BroSonnet face – demo harness</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="stage-column">
+        <div id="stage" class="stage"></div>
+        <p id="caption" class="caption"></p>
+        <form id="speech" class="speech">
+          <textarea id="text" rows="2" maxlength="1000" aria-label="Text to speak">Hello, I'm BroSonnet. How can I help you today?</textarea>
+          <button id="speak" class="primary" type="submit" disabled>Speak</button>
+          <button id="stop" type="button" disabled>Stop</button>
+          <label>Line <select id="line"><option value="">free text</option></select></label>
+          <label>Voice <select id="voice"></select></label>
+        </form>
+        <p id="status" class="status" role="status">Loading…</p>
+      </section>
+      <details id="debug" class="debug" open>
+        <summary>Debug panel</summary>
+        <dl class="readout">
+          <dt>Viseme</dt>
+          <dd id="current-viseme">–</dd>
+          <dt>FPS</dt>
+          <dd id="fps">–</dd>
+          <dt>Renderer</dt>
+          <dd id="renderer">–</dd>
+        </dl>
+        <h2>Hold a viseme</h2>
+        <div id="visemes" class="buttons"></div>
+        <div class="buttons"><button id="cycle" type="button">Cycle all visemes</button></div>
+        <h2>Pose parameters</h2>
+        <div id="sliders"></div>
+        <h2>Idle life</h2>
+        <label class="check"><input id="idle" type="checkbox" checked /> Blinking, breathing, head sway</label>
+        <div class="buttons"><button id="blink" type="button">Blink now</button></div>
+        <label class="slider">hold lids <input id="lids" type="range" min="0" max="1" step="0.01" value="0" /><output id="lids-value">free</output></label>
+        <h2>Calibration</h2>
+        <label class="check"><input id="overlay" type="checkbox" /> Landmark overlay (drag to nudge)</label>
+        <div class="buttons">
+          <button id="save-landmarks" type="button" disabled>Save to repo</button>
+          <button id="download-landmarks" type="button">Download JSON</button>
+          <button id="reset-landmarks" type="button" disabled>Undo nudges</button>
+        </div>
+        <p id="calibration-status" class="status"></p>
+      </details>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

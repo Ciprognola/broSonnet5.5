@@ -1,0 +1,6 @@
+{
+  "$schema": "../schema/line.schema.json",
+  "id": "handover_notes",
+  "text": "I've picked up the handover notes. Maybe we should go through them before Friday?",
+  "tags": ["sample", "handover"]
+}
