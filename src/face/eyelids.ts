@@ -103,19 +103,19 @@ void main() {
   vec3 lashes = texture(uTexture, vec2(vLash.x, vLash.y - max(below - 0.5, 0.0) / uImageSize.y)).rgb;
   // Keep only how dark the lashes are, in the colour of skin: no wet highlights or eye white.
   vec3 luma = vec3(0.3, 0.59, 0.11);
-  float shade = clamp(dot(lashes, luma) / max(dot(skin, luma), 0.01), 0.22, 0.97);
+  float shade = clamp(dot(lashes, luma) / max(dot(skin, luma), 0.01), 0.4, 0.97);
   lashes = skin * shade * vec3(1.0, 0.94, 0.9);
-  float onEdge = smoothstep(-7.0, -2.5, below);
+  float onEdge = smoothstep(-6.0, -1.5, below);
   vec3 color = mix(skin, lashes, onEdge);
   float shut = smoothstep(0.4, 0.95, uClosure);
-  color *= 1.0 - 0.15 * shut * exp(-pow((below + 0.5) / 2.4, 2.0));
+  color *= 1.0 - 0.07 * shut * exp(-pow((below + 0.5) / 2.4, 2.0));
   float covering = smoothstep(-1.5, 0.35, height) * smoothstep(0.0, 0.22, uClosure);
   float alpha = mix(covering, smoothstep(-1.2, -0.6, height), onEdge)
               * (1.0 - smoothstep(1.5, 4.8, below));
   // On a shut eye the upper lashes hang over the edge: mirror the open eye's lashes downwards.
   vec3 hair = texture(uTexture, vec2(vLash.x, vLash.y - 2.0 * below / uImageSize.y)).rgb;
   float dark = clamp((0.5 - dot(hair, vec3(0.3, 0.59, 0.11))) * 3.5, 0.0, 1.0);
-  float fringe = shut * dark * smoothstep(0.5, 2.0, below) * (1.0 - smoothstep(5.0, 9.5, below));
+  float fringe = 0.75 * shut * dark * smoothstep(0.5, 2.0, below) * (1.0 - smoothstep(4.0, 9.5, below));
   float total = fringe + alpha * (1.0 - fringe);
   vec3 brown = vec3(0.16, 0.11, 0.08);
   outColor = vec4((brown * fringe + color * alpha * (1.0 - fringe)) / max(total, 0.001), total);
