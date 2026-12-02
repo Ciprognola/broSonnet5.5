@@ -94,6 +94,10 @@ export type { FaceLandmarks, EyeLandmarks, Point } from './face/landmarks';
 export {
   VISEME_IDS,
   VISEME_POSES,
+  PHONEMES,
+  PHONEME_VISEMES,
+  phonemeToVisemes,
+  type Phoneme,
   POSE_KEYS,
   POSE_RANGES,
   REST_POSE,

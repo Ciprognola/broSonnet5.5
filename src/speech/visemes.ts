@@ -97,3 +97,77 @@ export function poseFromWeights(weights: VisemeWeights): MouthPose {
   }
   return result;
 }
+
+/**
+ * Speech sounds as ARPAbet symbols (the set used by CMUdict and most TTS engines), plus `AX` for
+ * the unstressed "schwa" and `SIL` for silence.
+ */
+export const PHONEMES = [
+  'AA', 'AE', 'AH', 'AO', 'AW', 'AX', 'AY', 'EH', 'ER', 'EY', 'IH', 'IY', 'OW', 'OY', 'UH', 'UW',
+  'B', 'CH', 'D', 'DH', 'F', 'G', 'HH', 'JH', 'K', 'L', 'M', 'N', 'NG', 'P', 'R', 'S', 'SH', 'T',
+  'TH', 'V', 'W', 'Y', 'Z', 'ZH', 'SIL',
+] as const;
+
+export type Phoneme = (typeof PHONEMES)[number];
+
+const spreadVowel: VisemeWeights = { E: 0.55, AI: 0.45 };
+const hissing: VisemeWeights = { etc: 0.5, UW: 0.5 };
+
+/**
+ * Phoneme → mouth shapes. Most sounds have one shape; diphthongs move through two. Blends of two
+ * viseme IDs describe the sounds that fall between the nine drawn shapes.
+ */
+export const PHONEME_VISEMES: Record<Phoneme, readonly VisemeWeights[]> = {
+  AA: [{ AI: 1 }],
+  AE: [{ AI: 0.8, E: 0.2 }],
+  AH: [{ AI: 0.7, etc: 0.3 }],
+  AX: [{ AI: 0.35, etc: 0.5 }],
+  AO: [{ O: 1 }],
+  AW: [{ AI: 1 }, { UW: 0.8 }],
+  AY: [{ AI: 1 }, { E: 0.8 }],
+  EH: [spreadVowel],
+  ER: [{ UW: 0.35, etc: 0.65 }],
+  EY: [spreadVowel, { E: 0.9 }],
+  IH: [{ E: 0.65, etc: 0.35 }],
+  IY: [{ E: 1 }],
+  OW: [{ O: 1 }, { UW: 0.7 }],
+  OY: [{ O: 1 }, { E: 0.8 }],
+  UH: [{ UW: 0.65, O: 0.35 }],
+  UW: [{ UW: 1 }],
+  M: [{ MBP: 1 }],
+  B: [{ MBP: 1 }],
+  P: [{ MBP: 1 }],
+  F: [{ FV: 1 }],
+  V: [{ FV: 1 }],
+  L: [{ L: 1 }],
+  TH: [{ L: 1 }],
+  DH: [{ L: 0.85, etc: 0.15 }],
+  T: [{ etc: 1 }],
+  D: [{ etc: 1 }],
+  N: [{ etc: 0.75, L: 0.25 }],
+  NG: [{ etc: 1 }],
+  K: [{ etc: 0.8, AI: 0.2 }],
+  G: [{ etc: 0.8, AI: 0.2 }],
+  S: [{ etc: 1 }],
+  Z: [{ etc: 1 }],
+  SH: [hissing],
+  ZH: [hissing],
+  CH: [hissing],
+  JH: [hissing],
+  R: [{ UW: 0.5, etc: 0.5 }],
+  W: [{ UW: 0.95 }],
+  Y: [{ E: 0.65, etc: 0.35 }],
+  HH: [{ etc: 0.4, AI: 0.25 }],
+  SIL: [{ rest: 1 }],
+};
+
+/**
+ * Mouth shapes for one phoneme. Accepts CMUdict stress digits (`AH0` is the schwa) and any case,
+ * so phoneme timings from a TTS engine can be fed in directly. Unknown symbols give a neutral
+ * slightly open mouth.
+ */
+export function phonemeToVisemes(symbol: string): readonly VisemeWeights[] {
+  const upper = symbol.toUpperCase();
+  const name = upper === 'AH0' ? 'AX' : upper.replace(/[0-2]$/, '');
+  return (PHONEME_VISEMES as Record<string, readonly VisemeWeights[]>)[name] ?? [{ etc: 0.6 }];
+}
