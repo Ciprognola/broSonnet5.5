@@ -1,0 +1,17 @@
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Deps & builds
+node_modules/
+dist/
+build/
+__pycache__/
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
