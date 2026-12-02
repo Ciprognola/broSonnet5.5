@@ -3,6 +3,7 @@ import portraitUrl from '../assets/source/bromita_1.png?url';
 import { createBroSonnetFace } from '../src/index';
 import { setUpCalibration } from './calibration';
 import { setUpDebugPanel } from './debugPanel';
+import { setUpSpeechPanel } from './speechPanel';
 
 const stage = document.querySelector<HTMLDivElement>('#stage')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
@@ -17,6 +18,7 @@ async function start(): Promise<void> {
   setUpDebugPanel(face);
   setUpCalibration(face, stage);
   status.textContent = '';
+  setUpSpeechPanel(face, status);
 }
 
 start().catch((error: unknown) => {

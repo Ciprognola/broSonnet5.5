@@ -11,10 +11,12 @@ import {
   type SpeechInput,
   type SpeechOutcome,
 } from './speech/SpeechPlayer';
+import { textToVisemes } from './speech/textToVisemes';
 import { clampPose, type MouthPose, type VisemeId, type VisemeWeights } from './speech/visemes';
 import { AudioFileVoice } from './speech/voices/AudioFileVoice';
 import { SilentVoice } from './speech/voices/SilentVoice';
 import type { Voice } from './speech/voices/Voice';
+import { WebSpeechVoice } from './speech/voices/WebSpeechVoice';
 
 export interface FaceOptions {
   /** URL of the base portrait. Defaults to the copy shipped next to the built module. */
@@ -27,7 +29,10 @@ export interface FaceOptions {
   idle?: boolean;
   /** Line catalog, as parsed `lines/*.json` objects. Defaults to the lines bundled with the module. */
   lines?: readonly unknown[];
-  /** Voice for text and for lines without recorded audio. */
+  /**
+   * Voice for text and for lines without recorded audio. Default: the browser's speech synthesis,
+   * or a silent mouth where there is none.
+   */
   voice?: Voice;
   /** Relative `audio` URLs in lines are resolved against this. Default: the page. */
   audioBaseUrl?: string;
@@ -95,8 +100,13 @@ export async function createBroSonnetFace(
     throw new Error('The portrait size does not match the landmarks');
   }
 
-  let voice: Voice = options.voice ?? new SilentVoice();
-  const recorded = new AudioFileVoice({ baseUrl: options.audioBaseUrl ?? document.baseURI });
+  let voice: Voice =
+    options.voice ??
+    (WebSpeechVoice.isSupported() ? new WebSpeechVoice() : new SilentVoice(textToVisemes));
+  const recorded = new AudioFileVoice({
+    baseUrl: options.audioBaseUrl ?? document.baseURI,
+    estimate: textToVisemes,
+  });
   const player = new SpeechPlayer({
     catalog,
     voiceFor: (request) => (request.line?.audio ? recorded : voice),
@@ -159,6 +169,10 @@ export { sampleTimeline, stretchTimeline, timelineFromVisemes } from './speech/t
 export type { Timeline, TimelineSegment, TimelineWord } from './speech/timeline';
 export { AudioFileVoice } from './speech/voices/AudioFileVoice';
 export { SilentVoice } from './speech/voices/SilentVoice';
+export { WebSpeechVoice } from './speech/voices/WebSpeechVoice';
+export type { WebSpeechVoiceOptions } from './speech/voices/WebSpeechVoice';
+export { textToVisemes } from './speech/textToVisemes';
+export type { TextToVisemesOptions } from './speech/textToVisemes';
 export type {
   Playback,
   SpeechRequest,

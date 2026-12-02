@@ -107,5 +107,12 @@ export function setUpDebugPanel(face: BroSonnetFace): void {
     renderer.textContent = state.renderer;
   }, 100);
 
+  // Speech takes over the mouth.
+  face.on('start', () => {
+    stopCycle();
+    mark(null);
+    showPose(REST_POSE);
+  });
+
   showPose(REST_POSE);
 }

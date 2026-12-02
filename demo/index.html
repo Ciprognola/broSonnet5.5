@@ -11,6 +11,14 @@
     <main class="layout">
       <section class="stage-column">
         <div id="stage" class="stage"></div>
+        <p id="caption" class="caption"></p>
+        <form id="speech" class="speech">
+          <textarea id="text" rows="2" maxlength="1000" aria-label="Text to speak">Hello, I'm BroSonnet. How can I help you today?</textarea>
+          <button id="speak" class="primary" type="submit" disabled>Speak</button>
+          <button id="stop" type="button" disabled>Stop</button>
+          <label>Line <select id="line"><option value="">free text</option></select></label>
+          <label>Voice <select id="voice"></select></label>
+        </form>
         <p id="status" class="status" role="status">Loading…</p>
       </section>
       <details id="debug" class="debug" open>
