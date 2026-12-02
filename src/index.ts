@@ -2,7 +2,19 @@
 import { DEFAULT_LANDMARKS } from './face/defaultLandmarks';
 import { FaceRenderer, type RendererKind, type RendererState } from './face/FaceRenderer';
 import { parseLandmarks, type FaceLandmarks, type Point } from './face/landmarks';
+import { createCatalog, type VoiceLine } from './speech/catalog';
+import { DEFAULT_LINE_FILES } from './speech/defaultLines';
+import {
+  SpeechPlayer,
+  type SpeakOptions,
+  type SpeechEvents,
+  type SpeechInput,
+  type SpeechOutcome,
+} from './speech/SpeechPlayer';
 import { clampPose, type MouthPose, type VisemeId, type VisemeWeights } from './speech/visemes';
+import { AudioFileVoice } from './speech/voices/AudioFileVoice';
+import { SilentVoice } from './speech/voices/SilentVoice';
+import type { Voice } from './speech/voices/Voice';
 
 export interface FaceOptions {
   /** URL of the base portrait. Defaults to the copy shipped next to the built module. */
@@ -13,6 +25,12 @@ export interface FaceOptions {
   renderer?: 'auto' | RendererKind;
   /** Blinking, breathing and head movement. Default true. */
   idle?: boolean;
+  /** Line catalog, as parsed `lines/*.json` objects. Defaults to the lines bundled with the module. */
+  lines?: readonly unknown[];
+  /** Voice for text and for lines without recorded audio. */
+  voice?: Voice;
+  /** Relative `audio` URLs in lines are resolved against this. Default: the page. */
+  audioBaseUrl?: string;
 }
 
 /** Tools for the demo harness: inspect the mouth and calibrate the landmarks. */
@@ -30,7 +48,17 @@ export interface FaceDebug {
 }
 
 export interface BroSonnetFace {
-  /** Shape the mouth from viseme IDs, e.g. `{ AI: 1 }` or a blend. Movement is smoothed. */
+  /** Say a catalog line (by ID) or free text. Waits its turn unless `interrupt` is set. */
+  speak(input: SpeechInput, options?: SpeakOptions): Promise<SpeechOutcome>;
+  /** Silence now and drop everything queued. */
+  stop(): void;
+  /** `start`, `viseme`, `word`, `end`, `error`. Returns a function that unsubscribes. */
+  on<K extends keyof SpeechEvents>(type: K, listener: (payload: SpeechEvents[K]) => void): () => void;
+  /** The catalog. */
+  lines(): VoiceLine[];
+  /** Change the voice used from the next utterance on. */
+  setVoice(voice: Voice): void;
+  /** Shape the mouth by hand from viseme IDs, e.g. `{ AI: 1 }`. Speech takes over while it runs. */
   setVisemes(weights: VisemeWeights): void;
   /** Turn blinking, breathing and head movement on or off. */
   setIdle(enabled: boolean): void;
@@ -58,6 +86,7 @@ export async function createBroSonnetFace(
   options: FaceOptions = {},
 ): Promise<BroSonnetFace> {
   let landmarks = parseLandmarks(options.landmarks ?? DEFAULT_LANDMARKS);
+  const catalog = createCatalog(options.lines ?? DEFAULT_LINE_FILES.map((file) => file.data));
   const url =
     options.portraitUrl ?? new URL(/* @vite-ignore */ SHIPPED_PORTRAIT, import.meta.url).href;
   const image = await loadImage(url);
@@ -65,10 +94,35 @@ export async function createBroSonnetFace(
   if (image.naturalWidth !== width || image.naturalHeight !== height) {
     throw new Error('The portrait size does not match the landmarks');
   }
-  const renderer = new FaceRenderer(container, image, landmarks, { renderer: options.renderer });
+
+  let voice: Voice = options.voice ?? new SilentVoice();
+  const recorded = new AudioFileVoice({ baseUrl: options.audioBaseUrl ?? document.baseURI });
+  const player = new SpeechPlayer({
+    catalog,
+    voiceFor: (request) => (request.line?.audio ? recorded : voice),
+  });
+
+  let spoke = false;
+  const renderer: FaceRenderer = new FaceRenderer(container, image, landmarks, {
+    renderer: options.renderer,
+    beforeFrame: (now) => {
+      if (player.speaking) {
+        renderer.setVisemes(player.update(now));
+        spoke = true;
+      } else if (spoke) {
+        renderer.setVisemes({ rest: 1 });
+        spoke = false;
+      }
+    },
+  });
   renderer.setIdle(options.idle ?? true);
 
   return {
+    speak: (input, speakOptions) => player.speak(input, speakOptions),
+    stop: () => player.stop(),
+    on: (type, listener) => player.on(type, listener),
+    lines: () => structuredClone([...catalog.values()]),
+    setVoice: (next) => (voice = next),
     setVisemes: (weights) => renderer.setVisemes(weights),
     setIdle: (enabled) => renderer.setIdle(enabled),
     debug: {
@@ -84,13 +138,34 @@ export async function createBroSonnetFace(
       },
       imageToContainer: (point) => renderer.imageToContainer(point),
     },
-    destroy: () => renderer.destroy(),
+    destroy: () => {
+      player.destroy();
+      renderer.destroy();
+    },
   };
 }
 
 export type { RendererKind, RendererState } from './face/FaceRenderer';
 export { checkLine, parseLine, createCatalog } from './speech/catalog';
 export type { VoiceLine, LineViseme, LineCatalog } from './speech/catalog';
+export type {
+  SpeakOptions,
+  SpeechEvents,
+  SpeechInput,
+  SpeechOutcome,
+  Utterance,
+} from './speech/SpeechPlayer';
+export { sampleTimeline, stretchTimeline, timelineFromVisemes } from './speech/timeline';
+export type { Timeline, TimelineSegment, TimelineWord } from './speech/timeline';
+export { AudioFileVoice } from './speech/voices/AudioFileVoice';
+export { SilentVoice } from './speech/voices/SilentVoice';
+export type {
+  Playback,
+  SpeechRequest,
+  TimelineEstimator,
+  Voice,
+  VoiceEvents,
+} from './speech/voices/Voice';
 export { parseLandmarks, formatLandmarks, loadLandmarks } from './face/landmarks';
 export type { FaceLandmarks, EyeLandmarks, Point } from './face/landmarks';
 export {
