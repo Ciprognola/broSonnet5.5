@@ -1,0 +1,6 @@
+{
+  "$schema": "../schema/line.schema.json",
+  "id": "task_done",
+  "text": "All done! I moved that to the top of your list.",
+  "tags": ["sample", "confirmation"]
+}

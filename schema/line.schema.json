@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BroSonnet voice line",
+  "description": "One file per line: lines/<id>.json. Times are in seconds. In addition to this schema, viseme segments must be in order and must not overlap.",
+  "type": "object",
+  "required": ["id", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "description": "Equals the file name without .json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+([_-][a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "text": {
+      "description": "What is said; also the subtitle.",
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1000
+    },
+    "lang": {
+      "description": "BCP 47 tag, default en.",
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+    },
+    "audio": {
+      "description": "URL of the recorded line. Without it the line is spoken by the current voice.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "visemes": {
+      "description": "Mouth timing that belongs to the audio.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["viseme", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "viseme": { "enum": ["rest", "MBP", "AI", "E", "O", "UW", "FV", "L", "etc"] },
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "exclusiveMinimum": 0 },
+          "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "\\S" }
+    }
+  }
+}

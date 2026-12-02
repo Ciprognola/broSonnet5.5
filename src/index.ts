@@ -89,6 +89,8 @@ export async function createBroSonnetFace(
 }
 
 export type { RendererKind, RendererState } from './face/FaceRenderer';
+export { checkLine, parseLine, createCatalog } from './speech/catalog';
+export type { VoiceLine, LineViseme, LineCatalog } from './speech/catalog';
 export { parseLandmarks, formatLandmarks, loadLandmarks } from './face/landmarks';
 export type { FaceLandmarks, EyeLandmarks, Point } from './face/landmarks';
 export {

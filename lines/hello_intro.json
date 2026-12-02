@@ -1,0 +1,6 @@
+{
+  "$schema": "../schema/line.schema.json",
+  "id": "hello_intro",
+  "text": "Hello, I'm BroSonnet. How can I help you today?",
+  "tags": ["sample", "greeting"]
+}
