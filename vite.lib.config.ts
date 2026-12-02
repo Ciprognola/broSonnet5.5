@@ -8,6 +8,7 @@ const fromRoot = (path: string): string => fileURLToPath(new URL(path, import.me
 /** Runtime files copied verbatim into dist/assets (library mode would otherwise inline them). */
 const RUNTIME_ASSETS: Record<string, string> = {
   'assets/bromita_1.png': './assets/source/bromita_1.png',
+  'assets/base.landmarks.json': './assets/face/base.landmarks.json',
 };
 
 function copyRuntimeAssets(): Plugin {

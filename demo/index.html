@@ -4,13 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>BroSonnet face – demo harness</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main class="layout">
       <section class="stage-column">
         <div id="stage" class="stage"></div>
+        <p id="status" class="status" role="status">Loading…</p>
       </section>
+      <details id="debug" class="debug" open>
+        <summary>Debug panel</summary>
+        <h2>Hold a viseme</h2>
+        <div id="visemes" class="buttons"></div>
+        <h2>Pose parameters</h2>
+        <div id="sliders"></div>
+        <h2>Calibration</h2>
+        <label class="check"><input id="overlay" type="checkbox" /> Landmark overlay (drag to nudge)</label>
+        <div class="buttons">
+          <button id="save-landmarks" type="button" disabled>Save to repo</button>
+          <button id="download-landmarks" type="button">Download JSON</button>
+          <button id="reset-landmarks" type="button" disabled>Undo nudges</button>
+        </div>
+        <p id="calibration-status" class="status"></p>
+      </details>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>
