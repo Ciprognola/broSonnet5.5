@@ -40,7 +40,7 @@ in the line catalog → at runtime: play audio + drive the mouth from the timeli
 |---|---|---|
 | M0 | Kick-off | Repo, plan, Firefly prompts in place ✅ |
 | M1 | Face assets | Base portrait + 8 visemes + blink approved by PO, aligned in `assets/face/` |
-| M2 | Renderer prototype | Demo page shows the face idling, blinking and mouthing a hard-coded viseme sequence |
+| M2 | Renderer prototype | Demo page shows the face idling, blinking and mouthing a hard-coded viseme sequence ✅ |
 | M3 | Speech engine | `speak(lineId)` plays a placeholder-voice line with synced mouth and subtitle |
 | M4 | Custom voice | BroSonnet voice chosen/built; all defined lines generated with it |
 | M5 | Integration | Module packaged with a documented API and merged into the main repo |
