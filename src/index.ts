@@ -1,26 +1,32 @@
 /** Public API of the BroSonnet talking face module. */
 import { DEFAULT_LANDMARKS } from './face/defaultLandmarks';
-import { FaceRenderer } from './face/FaceRenderer';
+import { FaceRenderer, type RendererKind, type RendererState } from './face/FaceRenderer';
 import { parseLandmarks, type FaceLandmarks, type Point } from './face/landmarks';
-import { clampPose, VISEME_POSES, type MouthPose, type VisemeId } from './speech/visemes';
+import { clampPose, type MouthPose, type VisemeId, type VisemeWeights } from './speech/visemes';
 
 export interface FaceOptions {
   /** URL of the base portrait. Defaults to the copy shipped next to the built module. */
   portraitUrl?: string;
   /** Landmarks matching the portrait. Defaults to those of the approved base portrait. */
   landmarks?: FaceLandmarks;
+  /** Drawing backend. `auto` (default) uses WebGL2 and falls back to Canvas2D. */
+  renderer?: 'auto' | RendererKind;
 }
 
 /** Tools for the demo harness: inspect the mouth and calibrate the landmarks. */
 export interface FaceDebug {
+  /** Hold exact pose parameters. */
   setPose(pose: Partial<MouthPose>): void;
   holdViseme(id: VisemeId): void;
+  getState(): RendererState;
   getLandmarks(): FaceLandmarks;
   setLandmarks(landmarks: FaceLandmarks): void;
   imageToContainer(point: Point): Point;
 }
 
 export interface BroSonnetFace {
+  /** Shape the mouth from viseme IDs, e.g. `{ AI: 1 }` or a blend. Movement is smoothed. */
+  setVisemes(weights: VisemeWeights): void;
   readonly debug: FaceDebug;
   destroy(): void;
 }
@@ -45,17 +51,21 @@ export async function createBroSonnetFace(
   options: FaceOptions = {},
 ): Promise<BroSonnetFace> {
   let landmarks = parseLandmarks(options.landmarks ?? DEFAULT_LANDMARKS);
-  const url = options.portraitUrl ?? new URL(/* @vite-ignore */ SHIPPED_PORTRAIT, import.meta.url).href;
+  const url =
+    options.portraitUrl ?? new URL(/* @vite-ignore */ SHIPPED_PORTRAIT, import.meta.url).href;
   const image = await loadImage(url);
-  if (image.naturalWidth !== landmarks.image.width || image.naturalHeight !== landmarks.image.height) {
+  const { width, height } = landmarks.image;
+  if (image.naturalWidth !== width || image.naturalHeight !== height) {
     throw new Error('The portrait size does not match the landmarks');
   }
-  const renderer = new FaceRenderer(container, image, landmarks);
+  const renderer = new FaceRenderer(container, image, landmarks, { renderer: options.renderer });
 
   return {
+    setVisemes: (weights) => renderer.setVisemes(weights),
     debug: {
       setPose: (pose) => renderer.setPose(clampPose(pose)),
-      holdViseme: (id) => renderer.setPose({ ...VISEME_POSES[id] }),
+      holdViseme: (id) => renderer.setVisemes({ [id]: 1 }),
+      getState: () => renderer.state(),
       getLandmarks: () => structuredClone(landmarks),
       setLandmarks(next) {
         landmarks = parseLandmarks(structuredClone(next));
@@ -67,6 +77,7 @@ export async function createBroSonnetFace(
   };
 }
 
+export type { RendererKind, RendererState } from './face/FaceRenderer';
 export { parseLandmarks, formatLandmarks, loadLandmarks } from './face/landmarks';
 export type { FaceLandmarks, EyeLandmarks, Point } from './face/landmarks';
 export {

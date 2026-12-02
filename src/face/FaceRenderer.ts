@@ -1,45 +1,100 @@
-/** Owns the canvas and the GL context, and draws the face on demand. */
-import { REST_POSE, type MouthPose } from '../speech/visemes';
-import type { MouthDriver } from './drivers/MouthDriver';
+/** Owns the canvas and the render loop, smooths the mouth and composites the face. */
+import type { MouthPose, VisemeId, VisemeWeights } from '../speech/visemes';
+import { Canvas2DDriver } from './drivers/Canvas2DDriver';
+import type { MouthDriver, MouthFrame } from './drivers/MouthDriver';
 import { MeshWarpDriver } from './drivers/MeshWarpDriver';
 import { createPortraitTexture } from './gl';
 import type { FaceLandmarks, Point } from './landmarks';
+import { dominantViseme, MouthMotion } from './mouthMotion';
 import { fitView, NEUTRAL_HEAD, type ViewTransform } from './view';
+
+export type RendererKind = 'webgl2' | 'canvas2d';
+
+export interface RendererState {
+  renderer: RendererKind;
+  fps: number;
+  /** The smoothed mouth as it is drawn. */
+  pose: MouthPose;
+  viseme: VisemeId;
+}
+
+export interface FaceRendererOptions {
+  /** Force a backend. By default WebGL2 is used when available. */
+  renderer?: 'auto' | RendererKind;
+  /** Called at the start of every frame with the time in seconds, before anything is smoothed. */
+  beforeFrame?: (now: number) => void;
+}
 
 export class FaceRenderer {
   readonly canvas: HTMLCanvasElement;
-  private readonly gl: WebGL2RenderingContext;
-  private readonly driver: MouthDriver;
+  readonly kind: RendererKind;
+  private driver!: MouthDriver;
+  private clear: () => void = () => {};
+  private readonly motion = new MouthMotion();
   private readonly observer: ResizeObserver;
   private view: ViewTransform;
+  private frame: MouthFrame;
+  private request = 0;
+  private lastTime = 0;
+  private frameTime = 1 / 60;
+  private lost = false;
 
   constructor(
     private readonly container: HTMLElement,
     private readonly image: HTMLImageElement,
-    landmarks: FaceLandmarks,
+    private landmarks: FaceLandmarks,
+    private readonly options: FaceRendererOptions = {},
   ) {
     this.canvas = document.createElement('canvas');
     this.canvas.style.cssText = 'display:block;width:100%;height:100%';
-    const gl = this.canvas.getContext('webgl2', { antialias: true, alpha: false });
-    if (!gl) throw new Error('WebGL2 is not available');
-    this.gl = gl;
-    this.driver = new MeshWarpDriver(gl, createPortraitTexture(gl, image), landmarks);
+    const wanted = options.renderer ?? 'auto';
+    const gl =
+      wanted === 'canvas2d'
+        ? null
+        : this.canvas.getContext('webgl2', { antialias: true, alpha: false });
+    if (gl) {
+      this.kind = 'webgl2';
+      this.setUpWebGL(gl);
+    } else {
+      if (wanted === 'webgl2') throw new Error('WebGL2 is not available');
+      const ctx = this.canvas.getContext('2d');
+      if (!ctx) throw new Error('This browser cannot draw on a canvas');
+      this.kind = 'canvas2d';
+      this.driver = new Canvas2DDriver(ctx, image, landmarks);
+    }
+    this.frame = this.motion.step(0);
     this.view = fitView(1, 1, image.naturalWidth, image.naturalHeight);
     container.append(this.canvas);
-    this.observer = new ResizeObserver(() => this.resize());
+    this.observer = new ResizeObserver(() => {
+      this.resize();
+      this.render();
+    });
     this.observer.observe(container);
-    this.driver.setPose({ pose: { ...REST_POSE }, weights: {} });
     this.resize();
+    this.render();
+    this.request = requestAnimationFrame(this.tick);
+  }
+
+  setVisemes(weights: VisemeWeights): void {
+    this.motion.setVisemes(weights);
   }
 
   setPose(pose: MouthPose): void {
-    this.driver.setPose({ pose, weights: {} });
-    this.render();
+    this.motion.setPose(pose);
   }
 
   setLandmarks(landmarks: FaceLandmarks): void {
+    this.landmarks = landmarks;
     this.driver.setLandmarks(landmarks);
-    this.render();
+  }
+
+  state(): RendererState {
+    return {
+      renderer: this.kind,
+      fps: 1 / this.frameTime,
+      pose: { ...this.frame.pose },
+      viseme: dominantViseme(this.frame.weights),
+    };
   }
 
   /** Image pixels to CSS pixels inside the container, ignoring head movement. */
@@ -52,11 +107,46 @@ export class FaceRenderer {
   }
 
   destroy(): void {
+    cancelAnimationFrame(this.request);
     this.observer.disconnect();
     this.driver.dispose();
     this.canvas.remove();
   }
 
+  private setUpWebGL(gl: WebGL2RenderingContext): void {
+    const create = () => {
+      this.driver = new MeshWarpDriver(gl, createPortraitTexture(gl, this.image), this.landmarks);
+    };
+    create();
+    this.clear = () => {
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.clearColor(0.851, 0.851, 0.851, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+    // Browsers may take the GPU away (sleep, driver reset); rebuild when it comes back.
+    this.canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.lost = true;
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      create();
+      this.lost = false;
+    });
+  }
+
+  private readonly tick = (timestamp: number): void => {
+    this.request = requestAnimationFrame(this.tick);
+    const now = timestamp / 1000;
+    const dt = this.lastTime ? Math.min(0.1, Math.max(0, now - this.lastTime)) : 1 / 60;
+    this.lastTime = now;
+    if (dt > 0) this.frameTime += (dt - this.frameTime) * 0.05;
+    this.options.beforeFrame?.(now);
+    this.frame = this.motion.step(dt);
+    this.resize();
+    this.render();
+  };
+
+  /** Matches the backing store to the container and the screen's pixel density. */
   private resize(): void {
     const ratio = window.devicePixelRatio || 1;
     const width = Math.max(1, Math.round(this.container.clientWidth * ratio));
@@ -66,14 +156,12 @@ export class FaceRenderer {
       this.canvas.height = height;
     }
     this.view = fitView(width, height, this.image.naturalWidth, this.image.naturalHeight);
-    this.render();
   }
 
   private render(): void {
-    const { gl } = this;
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.clearColor(0.851, 0.851, 0.851, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (this.lost) return;
+    this.clear();
+    this.driver.setPose(this.frame);
     this.driver.draw({ view: this.view, head: NEUTRAL_HEAD });
   }
 }

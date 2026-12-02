@@ -15,8 +15,17 @@
       </section>
       <details id="debug" class="debug" open>
         <summary>Debug panel</summary>
+        <dl class="readout">
+          <dt>Viseme</dt>
+          <dd id="current-viseme">–</dd>
+          <dt>FPS</dt>
+          <dd id="fps">–</dd>
+          <dt>Renderer</dt>
+          <dd id="renderer">–</dd>
+        </dl>
         <h2>Hold a viseme</h2>
         <div id="visemes" class="buttons"></div>
+        <div class="buttons"><button id="cycle" type="button">Cycle all visemes</button></div>
         <h2>Pose parameters</h2>
         <div id="sliders"></div>
         <h2>Calibration</h2>

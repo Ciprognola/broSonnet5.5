@@ -62,5 +62,39 @@ export function setUpDebugPanel(face: BroSonnetFace): void {
     sliders.append(row);
   }
 
+  let cycle = 0;
+  const cycleButton = document.querySelector<HTMLButtonElement>('#cycle')!;
+  const stopCycle = () => {
+    window.clearInterval(cycle);
+    cycle = 0;
+    cycleButton.setAttribute('aria-pressed', 'false');
+  };
+  cycleButton.addEventListener('click', () => {
+    if (cycle) return stopCycle();
+    let index = 0;
+    const step = () => {
+      const id = VISEME_IDS[index++ % VISEME_IDS.length];
+      showPose(VISEME_POSES[id]);
+      mark(id);
+      face.debug.holdViseme(id);
+    };
+    step();
+    cycle = window.setInterval(step, 600);
+    cycleButton.setAttribute('aria-pressed', 'true');
+  });
+  for (const control of [...pressed.values(), ...[...inputs.values()].map((i) => i.input)]) {
+    control.addEventListener('pointerdown', stopCycle);
+  }
+
+  const viseme = document.querySelector<HTMLElement>('#current-viseme')!;
+  const fps = document.querySelector<HTMLElement>('#fps')!;
+  const renderer = document.querySelector<HTMLElement>('#renderer')!;
+  window.setInterval(() => {
+    const state = face.debug.getState();
+    viseme.textContent = state.viseme;
+    fps.textContent = state.fps.toFixed(0);
+    renderer.textContent = state.renderer;
+  }, 100);
+
   showPose(REST_POSE);
 }

@@ -140,3 +140,20 @@ button.primary {
     width: 100%;
   }
 }
+.readout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.readout dt {
+  color: #8d95a3;
+}
+.readout dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#cycle {
+  margin-top: 8px;
+}

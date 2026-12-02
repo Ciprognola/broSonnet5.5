@@ -8,7 +8,12 @@ const stage = document.querySelector<HTMLDivElement>('#stage')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 
 async function start(): Promise<void> {
-  const face = await createBroSonnetFace(stage, { portraitUrl });
+  // `?renderer=canvas2d` shows the fallback for browsers without WebGL2.
+  const forced = new URLSearchParams(location.search).get('renderer');
+  const face = await createBroSonnetFace(stage, {
+    portraitUrl,
+    renderer: forced === 'canvas2d' ? 'canvas2d' : 'auto',
+  });
   setUpDebugPanel(face);
   setUpCalibration(face, stage);
   status.textContent = '';

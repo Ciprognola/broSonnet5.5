@@ -32,7 +32,7 @@ try {
   const problems = [];
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + (process.argv[2] ?? ''));
   await page.waitForFunction(() => document.querySelector('#status')?.textContent === '');
   const stage = await page.locator('#stage').boundingBox();
   const scale = stage.width / 2048;
@@ -42,7 +42,7 @@ try {
     shots[crop] = [];
     for (const id of VISEMES) {
       await page.click(`button[data-viseme="${id}"]`);
-      await page.waitForTimeout(450);
+      await page.waitForTimeout(700);
       const png = await page.screenshot({
         clip: {
           x: stage.x + x * scale,
